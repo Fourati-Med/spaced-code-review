@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MetricCatalog } from "../../src/domain/MetricCatalog";
+import { MetricCatalog } from "../../../src/domain//metric/MetricCatalog";
 
 describe("MetricCatalog", () => {
     it("should contain five metrics", () => {

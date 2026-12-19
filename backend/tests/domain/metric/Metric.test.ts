@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { Metric } from "../../../src/domain/metric/Metric";
+import { Metric,MetricCode} from "../../../src/domain/metric/Metric";
 
 describe("Metric", () => {
   it("should accept a test coverage above the threshold", () => {
     const metric = new Metric(
-      "TEST_COVERAGE",
+      MetricCode.TestCoverage,
       "Test coverage",
       "%",
       "AT_LEAST",
@@ -15,7 +15,7 @@ describe("Metric", () => {
 
   it("should reject a test coverage below the threshold", () => {
     const metric = new Metric(
-      "TEST_COVERAGE",
+      MetricCode.TestCoverage,
       "Test coverage",
       "%",
       "AT_LEAST",
@@ -26,7 +26,7 @@ describe("Metric", () => {
 
   it("should accept a complexity below the threshold", () => {
     const metric = new Metric(
-      "CYCLOMATIC_COMPLEXITY",
+      MetricCode.CyclomaticComplexity,
       "Complexity",
       "",
       "AT_MOST",
@@ -37,7 +37,7 @@ describe("Metric", () => {
 
   it("should reject a complexity above the threshold", () => {
     const metric = new Metric(
-      "CYCLOMATIC_COMPLEXITY",
+      MetricCode.CyclomaticComplexity,
       "Complexity",
       "",
       "AT_MOST",
@@ -48,7 +48,7 @@ describe("Metric", () => {
 
   it("should accept a measure equal to the threshold", () => {
     const metric = new Metric(
-      "CYCLOMATIC_COMPLEXITY",
+      MetricCode.CyclomaticComplexity,
       "Complexity",
       "",
       "AT_MOST",

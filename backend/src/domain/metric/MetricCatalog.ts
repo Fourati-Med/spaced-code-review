@@ -1,27 +1,27 @@
-import { Metric } from "./metric/Metric";
+import { Metric, MetricCode } from "./Metric";
 
 export class MetricCatalog {
   private static readonly metrics: Metric[] = [
-    new Metric("TEST_COVERAGE", "Couverture de tests", "%", "AT_LEAST"),
+    new Metric(MetricCode.TestCoverage, "Test coverage", "%", "AT_LEAST"),
     new Metric(
-      "CYCLOMATIC_COMPLEXITY",
-      "Complexité cyclomatique maximale",
+      MetricCode.CyclomaticComplexity,
+      "Maximum cyclomatic complexity",
       "",
       "AT_MOST",
     ),
     new Metric(
-      "FUNCTION_LENGTH",
-      "Longueur maximale d'une fonction",
-      "lignes",
+      MetricCode.FunctionLength,
+      "Maximum function length",
+      "lines",
       "AT_MOST",
     ),
     new Metric(
-      "PARAMETER_COUNT",
-      "Nombre maximal de paramètres",
+      MetricCode.ParameterCount,
+      "Maximum number of parameters",
       "",
       "AT_MOST",
     ),
-    new Metric("DUPLICATION_RATE", "Taux de duplication", "%", "AT_MOST"),
+    new Metric(MetricCode.DuplicationRate, "Duplication rate", "%", "AT_MOST"),
   ];
 
   static getAll(): Metric[] {
