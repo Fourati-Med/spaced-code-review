@@ -9,8 +9,11 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "coverage": "vitest run --coverage --coverage.include=src/**/*.ts",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "vitest run tests/e2e",
+    "test:bonus1": "vitest run tests/application/Progression.test.ts",
+    "verify": "npm test && npm run typecheck && npm run coverage && npm run build && npm run test:e2e"
   },
   "keywords": [],
   "author": "",
