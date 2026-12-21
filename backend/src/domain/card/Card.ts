@@ -1,19 +1,16 @@
+import { driftGauge, type DriftGauge } from "./DriftGauge";
 import type { Comparison, Metric } from "../metric/Metric";
-import { nextLevel, type ActiveLevel, type Level } from "./Level";
+import { nextLevel, reviewIntervalDays, type ActiveLevel, type Level } from "./Level";
 
 export type { Level } from "./Level";
 
-const MINOR_DEVIATION_LIMIT = 0.2;
-
-export interface Evaluation {
+export interface Evaluation extends DriftGauge {
   readonly measuredValue: number;
   readonly threshold: number;
   readonly comparison: Comparison;
-  readonly deviationRate: number;
-  readonly conformity: "CONFORM" | "MINOR_DEVIATION" | "MAJOR_DEVIATION";
 }
 
-interface Review {
+export interface Review {
   readonly measuredValue: number;
   readonly reviewDate: string;
   readonly decision?: "ACCEPT_EVALUATION" | "FORCE_CONFORMITY";
@@ -59,6 +56,7 @@ export class Card {
     this.tags = Object.freeze([...props.tags]);
     this.level = props.level;
     this.lastReviewDate = props.lastReviewDate;
+    Object.freeze(this);
   }
 
   static create(props: CreateCardProps): Card {
@@ -76,11 +74,11 @@ export class Card {
 
   private static validate({ module, threshold }: CardProps): void {
     if (module.trim() === "") {
-      throw new Error("The module cannot be empty");
+      throw new RangeError("The module cannot be empty");
     }
 
     if (!Number.isFinite(threshold) || threshold <= 0) {
-      throw new Error("The threshold must be strictly positive.");
+      throw new RangeError("The threshold must be strictly positive.");
     }
   }
 
@@ -89,41 +87,18 @@ export class Card {
       throw new RangeError("The measurement must be finite and non-negative.");
     }
 
-    const deviationRate = this.deviationRate(measuredValue);
-    return Object.freeze({
-      measuredValue,
-      threshold: this.threshold,
-      comparison: this.metric.comparison,
-      deviationRate,
-      conformity: Card.classify(deviationRate),
-    });
-  }
+    const { metric, threshold } = this;
+    const drift: DriftGauge = metric.isConform(measuredValue, threshold)
+      ? { deviationRate: 0, conformity: "CONFORM" }
+      : driftGauge(measuredValue, threshold);
 
-  private deviationRate(measuredValue: number): number {
-    if (this.metric.isConform(measuredValue, this.threshold)) {
-      return 0;
-    }
-
-    const rate = Math.abs(measuredValue - this.threshold) / this.threshold;
-    // Normalize only roundoff at the limit, preserving precision elsewhere.
-    return Math.abs(rate - MINOR_DEVIATION_LIMIT) <= Number.EPSILON / 2
-      ? MINOR_DEVIATION_LIMIT
-      : rate;
-  }
-
-  private static classify(deviationRate: number): Evaluation["conformity"] {
-    if (deviationRate === 0) {
-      return "CONFORM";
-    }
-    return deviationRate <= MINOR_DEVIATION_LIMIT
-      ? "MINOR_DEVIATION"
-      : "MAJOR_DEVIATION";
+    return Object.freeze({ measuredValue, threshold, comparison: metric.comparison, ...drift });
   }
 
   review({ measuredValue, reviewDate, decision }: Review): ReviewOutcome {
     const previousLevel = this.level;
     if (previousLevel === "STABILIZED") {
-      throw new Error("A stabilized card cannot be reviewed.");
+      throw new RangeError("A stabilized card cannot be reviewed.");
     }
 
     const evaluation = this.evaluate(measuredValue);
@@ -133,6 +108,21 @@ export class Card {
     const level = nextLevel(previousLevel, waived ? "CONFORM" : evaluation.conformity);
     const card = new Card({ ...this, level, lastReviewDate: reviewDate });
     return Object.freeze({ card, evaluation, previousLevel, waived });
+  }
+
+  isDueOn(date: string): boolean {
+    const interval = reviewIntervalDays[this.level];
+    if (interval === null) {
+      return false;
+    }
+    // A new card is eligible for its first session immediately.
+    if (this.lastReviewDate === null) {
+      return true;
+    }
+
+    const due = new Date(this.lastReviewDate);
+    due.setUTCDate(due.getUTCDate() + interval);
+    return Date.parse(date) >= due.getTime();
   }
 
   isStabilized(): boolean {

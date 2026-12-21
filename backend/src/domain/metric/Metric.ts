@@ -14,7 +14,9 @@ export class Metric {
     public readonly label: string,
     public readonly unit: string,
     public readonly comparison: Comparison
-  ) {}
+  ) {
+    Object.freeze(this);
+  }
 
   isConform(measuredValue: number, threshold: number): boolean {
     if (this.comparison === "AT_LEAST") {

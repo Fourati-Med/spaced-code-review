@@ -1,4 +1,4 @@
-import type { Evaluation } from "./Card";
+import type { DriftGauge } from "./DriftGauge";
 
 export type Level =
   | "LEVEL_1"
@@ -22,7 +22,7 @@ const transitions = {
 
 export function nextLevel(
   level: ActiveLevel,
-  conformity: Evaluation["conformity"],
+  conformity: DriftGauge["conformity"],
 ): Level {
   switch (conformity) {
     case "CONFORM":
@@ -33,3 +33,13 @@ export function nextLevel(
       return "LEVEL_1";
   }
 }
+
+export const reviewIntervalDays = {
+  LEVEL_1: 1,
+  LEVEL_2: 2,
+  LEVEL_3: 3,
+  LEVEL_4: 5,
+  LEVEL_5: 8,
+  LEVEL_6: 13,
+  STABILIZED: null,
+} as const satisfies Record<Level, number | null>;
