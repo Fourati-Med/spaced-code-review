@@ -43,8 +43,16 @@ export function useDashboard(api: ReviewApi, memory: SessionMemory) {
 
   async function reviewCard(id: string, input: ReviewInput) {
     const outcome = await api.reviewCard(id, input);
-    setCatalog((data) => data && replaceCard(data, outcome.card));
-    setSession((data) => data && replaceCard(data, outcome.card));
+    // A successful PATCH confirms the review even when the optional date is absent.
+    const card = session && !outcome.card.lastReviewDate
+      ? { ...outcome.card, lastReviewDate: session.date }
+      : outcome.card;
+    setCatalog((data) => data && replaceCard(data, card));
+    if (session) {
+      const updated = replaceCard(session, card);
+      setSession(updated);
+      memory.save(updated);
+    }
     return outcome;
   }
 

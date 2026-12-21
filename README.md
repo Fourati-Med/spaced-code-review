@@ -29,7 +29,7 @@ Une fiche ouverte depuis le tableau de bord permet une simulation sans écriture
 ### Données et connexion
 
 - Le serveur démarre avec les deux fiches Lovelace. Les données restent en mémoire jusqu’au redémarrage. Pour repartir de zéro, arrêter le serveur, relancer `npm start` et ouvrir un nouvel onglet.
-- Garder le même onglet pour reprendre une session après actualisation. Le contrat ne permet pas de relire la liste des propositions après fermeture de l’onglet. La date et les identifiants sont conservés dans `sessionStorage`. Les niveaux et les dates de revue sont relus sur le serveur.
+- Garder le même onglet pour reprendre une session après actualisation. Le contrat ne permet pas de relire la liste des propositions après fermeture de l’onglet. La date et les identifiants sont conservés dans `sessionStorage`. Les niveaux sont relus sur le serveur. Si l’API omet `lastReviewDate`, l’onglet conserve les identifiants des fiches confirmées pour la journée UTC.
 - Le front de l’examinateur peut utiliser `http://localhost:8080` comme URL de base, sans préfixe. La variable facultative `PORT` change le port du serveur. Pour utiliser notre interface avec une autre API compatible, définir `VITE_API_URL` avant `npm start`. Cette API doit autoriser les requêtes CORS du navigateur.
 - Pour travailler avec le rechargement à chaud, lancer `npm run dev` dans `backend/` puis dans `frontend/`, dans deux terminaux. Vite relaie les appels vers le port 8080.
 
@@ -98,29 +98,30 @@ Le POST de session accepte un corps absent, `{}` ou une date explicite comme `{"
 
 ## Tests et couverture
 
-Exécuter depuis la racine après `npm run setup`. Les tests lancent leurs propres serveurs lorsque c’est nécessaire.
+Après `npm run setup`, installer Chromium une fois depuis la racine avec `npm --prefix frontend exec -- playwright install chromium`. Exécuter ensuite `npm run verify`. Le test Playwright lance sa propre instance du serveur sur le port 4179, qui doit être libre.
 
 | Commande | Vérification |
 |---|---|
 | `npm test` | Tests du back-end et du front-end |
 | `npm run coverage` | Deux rapports V8 couvrant les sources TypeScript et TSX |
 | `npm run build` | Typage et compilation des deux projets |
-| `npm run verify` | Suite complète avec couverture, typage, compilation et scénario E2E. Arrêt au premier échec |
+| `npm run verify` | Suite complète avec couverture, typage, compilation et scénarios HTTP et Chromium. Arrêt au premier échec |
 | `npm --prefix backend run test:bonus1` | Progression complète et échéances individuelles |
 | `npm --prefix backend run test:e2e` | Scénario Gherkin sur le serveur HTTP isolé |
+| `npm --prefix frontend run test:bonus2` | Parcours Chromium après `npm run build` |
 
-**182 tests réussis dans 19 fichiers** lors de la vérification. Le scénario E2E compte une seule fois dans le total.
+**184 tests réussis dans 20 fichiers** avec `npm run verify`. Les 183 tests Vitest incluent le scénario HTTP, compté une seule fois. Le test Playwright est compté séparément et ne contribue pas aux rapports de couverture V8. Le typage et les deux compilations ont réussi.
 
 | Projet | Tests | Instructions | Branches | Fonctions | Lignes |
 |---|---:|---:|---:|---:|---:|
 | Back-end | 165 | 97,76 % | 98,57 % | 98,76 % | 97,68 % |
-| Front-end | 17 | 95,83 % | 88,00 % | 94,73 % | 96,17 % |
+| Front-end | 18 | 95,79 % | 88,76 % | 94,68 % | 96,17 % |
 
-Les rapports incluent les points d’entrée `server.ts` et `main.tsx`. Les tests React utilisent jsdom et un port substituable. Le parcours complet a aussi été vérifié dans Chrome avec les deux parties compilées, y compris le filtrage, les écarts, la dérogation et la reprise après actualisation.
+Les rapports incluent les points d’entrée `server.ts` et `main.tsx`. Les tests React utilisent jsdom et un port substituable. Un [test de régression](frontend/tests/App.test.tsx) vérifie que la session reste terminée après actualisation lorsque le PATCH et le GET omettent `lastReviewDate`.
 
 **Bonus 1.** Le [test de progression](backend/tests/application/Progression.test.ts) fixe une première date par un écart mineur au niveau 1. Il ouvre ensuite une session chaque jour, vérifie les jours sans proposition et suit les six délais jusqu’à la stabilisation, y compris le 29 février.
 
-**Bonus 2.** Le [scénario Gherkin](backend/tests/e2e/Progression.feature) est exécuté par [Vitest](backend/tests/e2e/Progression.test.ts). Il crée une fiche à 80 %, ouvre la session, évalue 85 %, confirme et relit le niveau 2 via HTTP. Le test utilise une horloge contrôlée et une mémoire isolée. Il couvre le backend de bout en bout. Les interactions graphiques sont testées séparément dans [App.test.tsx](frontend/tests/App.test.tsx).
+**Bonus 2.** Le [scénario Gherkin](backend/tests/e2e/Progression.feature) est exécuté par [Vitest](backend/tests/e2e/Progression.test.ts). Il crée une fiche à 80 %, ouvre la session, évalue 85 %, confirme et relit le niveau 2 via HTTP. Le test utilise une horloge contrôlée et une mémoire isolée. Le [test Playwright](frontend/e2e/bonus2.pw.ts) reproduit ce parcours dans Chromium avec React et Express compilés, sans simuler les appels HTTP. Il vérifie la conformité, le passage du niveau 1 au niveau 2 et le maintien du niveau 2 après rechargement.
 
 ## Structure et architecture hexagonale
 

@@ -148,6 +148,31 @@ it("uses the server verdict and proceeds to a second card", async () => {
   expect(screen.getByText("Complexité cyclomatique")).toBeTruthy();
 });
 
+it("keeps a confirmed card complete after reload when PATCH and GET omit lastReviewDate", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const reviewCard = vi.fn<ReviewApi["reviewCard"]>().mockResolvedValue({
+    card, evaluation, previousLevel: card.level, waived: false,
+  });
+  const view = setup({
+    startReviewSession: async () => ({ date: today, cards: [card] }),
+    reviewCard,
+  });
+  await click("Démarrer la session");
+  await screen.findByLabelText("Valeur mesurée");
+  change("Valeur mesurée", "64");
+  await click("Évaluer la mesure");
+  await click("Confirmer la revue");
+  await screen.findByText("Session terminée");
+  expect(screen.getByRole("progressbar").getAttribute("value")).toBe("1");
+
+  view.unmount();
+  setup({ reviewCard });
+  await click("Voir la session");
+  expect(screen.getByText("Session terminée")).toBeTruthy();
+  expect(screen.queryByLabelText("Valeur mesurée")).toBeNull();
+  expect(reviewCard).toHaveBeenCalledTimes(1);
+});
+
 it("shows an empty daily session", async () => {
   setup({ startReviewSession: async () => ({ date, cards: [] }) });
   await click("Session du jour");
