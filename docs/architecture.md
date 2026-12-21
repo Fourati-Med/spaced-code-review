@@ -43,7 +43,7 @@ Les trois ports de dépôt et d’horloge sont définis dans le domaine. `Review
 Aujourd’hui, un `Workspace` anonyme est partagé. Les [deux contrats prévus](../backend/src/application/Application.ts) n’ajoutent aucune route.
 
 - **Authentification et propriété.** Un futur adaptateur vérifierait l’identité. `WorkspaceForOwner` permettrait ensuite de sélectionner les dépôts et la fonction d’enregistrement du propriétaire avant d’assembler l’application.
-- **Notifications.** Un futur déclencheur appellerait `ReviewReminderPort` avec un identifiant de propriétaire et une date. Le choix de l’heure, le déclenchement et l’envoi restent à implémenter.
+- **Notifications.** Chaque propriétaire pourrait choisir une heure locale et un fuseau horaire, par exemple 18 h 30 dans `Europe/Paris`. Un futur planificateur lirait cette préférence et tiendrait compte des changements d’heure. À l’heure choisie, il appellerait `ReviewReminderPort(ownerId, reviewDate)` pour le jour de revue UTC concerné. Cette préférence ne changerait ni les échéances des fiches ni la limite d’une session par jour UTC. La saisie, le stockage de la préférence, la planification et l’envoi restent à implémenter.
 
 ## Architecture hexagonale du front-end
 
@@ -57,9 +57,9 @@ Aujourd’hui, un `Workspace` anonyme est partagé. Les [deux contrats prévus](
 | Entrées de l’application | [`useDashboard` et `useTagFilter`](../frontend/src/application/useDashboard.ts) exposent l’état et les actions aux composants. `Dashboard` est le type du résultat du premier hook. Les vues appellent ces actions sans construire de requêtes. |
 | Modèle de présentation | Les types [`Card`, `Metric`, `Session`, `Evaluation` et `ReviewOutcome`](../frontend/src/application/ReviewApi.ts) représentent les données de l’API. [`presentation.ts`](../frontend/src/ui/presentation.ts) formate les libellés, dates et pourcentages en français. |
 | Port secondaire `ReviewApi` | [`createReviewApi`](../frontend/src/infrastructure/http.ts) réalise les six opérations avec `fetch`. Les tags sont transmis en paramètres répétés. Les erreurs HTTP sont traduites en messages français. |
-| Port secondaire `SessionMemory` | [`tabSession`](../frontend/src/infrastructure/sessionMemory.ts) mémorise la date et les identifiants proposés dans `sessionStorage`. Après actualisation, les fiches sont relues via `GET /cards`. |
+| Port secondaire `SessionMemory` | [`tabSession`](../frontend/src/infrastructure/sessionMemory.ts) mémorise la date et les identifiants des fiches proposées et confirmées dans `sessionStorage`. Après actualisation, les fiches sont relues via `GET /cards`. |
 
-Le client utilise les propositions du serveur et les dates de dernière revue pour afficher la progression. Il ne recalcule ni le calendrier ni les transitions. Les adaptateurs injectés permettent de [tester les vues](../frontend/tests/App.test.tsx) sans dépendre de l’état du serveur.
+Le client utilise les propositions du serveur et les dates de dernière revue pour afficher la progression. Si le PATCH réussi omet `lastReviewDate`, le client utilise la date de session. Après actualisation, les identifiants confirmés servent de secours si la date manque aussi dans le catalogue du jour. Le client ne recalcule ni le calendrier ni les transitions. Les adaptateurs injectés permettent de [tester les vues](../frontend/tests/App.test.tsx) sans dépendre de l’état du serveur.
 
 ### Exemple de revue depuis une vue
 

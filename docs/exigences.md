@@ -21,9 +21,9 @@ Les chemins de réalisation partent de [backend/src](../backend/src). Les chemin
 | Six routes, schémas, codes HTTP et CORS | Réalisé | `infrastructure/http/`, `server.ts` | `http/Api` valide les réponses avec le contrat fourni. Démarrage réel vérifié séparément |
 | Jeu Lovelace et simulation des dépôts | Réalisé, données volatiles | `infrastructure/persistence/` | `application/Reviews`, `infrastructure/persistence/inMemoryCardRepository` |
 | Bonus 1, délais individuels jusqu’à stabilisation | Réalisé | `reviewIntervalDays` et `lastReviewDate` | `application/Progression`, `domain/card/Scheduling` |
-| Bonus 2, scénario Gherkin de progression | Réalisé au niveau API | [Scénario](../backend/tests/e2e/Progression.feature) | `e2e/Progression`, sans navigateur |
+| Bonus 2, scénario Gherkin de progression | Réalisé via HTTP et Chromium | [Scénario](../backend/tests/e2e/Progression.feature) | `e2e/Progression` et [test Playwright](../frontend/e2e/bonus2.pw.ts) |
 | Identification et fiches propres à un utilisateur | Conception seulement | `WorkspaceForOwner` et `Workspace` dans `application/Application.ts` | `application/Application` vérifie uniquement l’isolation des espaces |
 | Notifications à l’heure choisie | Conception seulement | `ReviewReminderPort`, [extensions prévues](architecture.md#extensions-prévues) | Aucun envoi ni réglage horaire |
-| Interface et modèle client | Réalisé | [Vues](../frontend/src/ui), [actions](../frontend/src/application/useDashboard.ts), [architecture](architecture.md#architecture-hexagonale-du-front-end) | [Composants](../frontend/tests/App.test.tsx), [client HTTP](../frontend/tests/http.test.ts) et vérification dans Chrome |
+| Interface et modèle client | Réalisé | [Vues](../frontend/src/ui), [actions](../frontend/src/application/useDashboard.ts), [architecture](architecture.md#architecture-hexagonale-du-front-end) | [Composants](../frontend/tests/App.test.tsx), [client HTTP](../frontend/tests/http.test.ts) et [parcours Chromium](../frontend/e2e/bonus2.pw.ts) |
 
 Les décisions techniques et les hypothèses de calendrier figurent dans le [carnet de bord](../README.md#carnet-de-bord).
