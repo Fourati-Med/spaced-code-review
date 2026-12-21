@@ -8,6 +8,14 @@ export class InMemoryCardRepository implements CardRepository {
     initialCards.forEach((card) => this.cards.set(card.id, card));
   }
 
+  replaceIfCurrent(current: Card, updated: Card): boolean {
+    if (this.cards.get(current.id) !== current) {
+      return false;
+    }
+    this.cards.set(current.id, updated);
+    return true;
+  }
+
   async save(card: Card): Promise<void> {
     this.cards.set(card.id, card);
   }

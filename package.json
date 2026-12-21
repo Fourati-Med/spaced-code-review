@@ -1,0 +1,12 @@
+{
+  "name": "vigie",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix backend ci && npm --prefix frontend ci",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "npm run build && npm --prefix backend start",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "coverage": "npm --prefix backend run coverage && npm --prefix frontend run coverage",
+    "verify": "npm --prefix backend run verify && npm --prefix frontend run coverage && npm --prefix frontend run build"
+  }
+}
