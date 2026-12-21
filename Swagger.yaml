@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: Revue de code espacée
+  version: 1.0.0
+  description: |
+    Contrat d'API du projet final « Revue de code espacée ».
+    Le front et le back de chaque groupe doivent respecter ce contrat afin de pouvoir
+    être connectés au back et au front de l'examinateur.
+
+    Règles métier :
+    - 6 niveaux, délais entre deux revues : 1, 2, 3, 5, 8 et 13 jours.
+    - Conforme → niveau supérieur ; niveau 6 conforme → STABILIZED (sort du système).
+    - Écart = |mesure − seuil| / seuil. Écart ≤ 20 % → mineur (recule d'un niveau, minimum 1).
+      Écart > 20 % → majeur (retour au niveau 1).
+    - Une seule session de revue par jour.
+
+    L'authentification n'est attendue qu'au niveau de l'architecture : aucun endpoint
+    d'authentification ni de notification ne figure dans ce contrat.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Cards
+    description: Gestion des fiches de revue
+  - name: Review
+    description: Sessions et évaluations de revue
+  - name: Metrics
+    description: Référentiel des métriques
+paths:
+  /metrics:
+    get:
+      tags: [Metrics]
+      summary: Liste les métriques disponibles et leur sens de comparaison
+      operationId: getMetrics
+      responses:
+        "200":
+          description: Liste des métriques
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Metric"
+  /cards:
+    get:
+      tags: [Cards]
+      summary: Liste les fiches, éventuellement filtrées par tags
+      description: Sans paramètre, renvoie toutes les fiches. Avec un ou plusieurs tags, renvoie les fiches possédant au moins l'un de ces tags.
+      operationId: getCards
+      parameters:
+        - name: tags
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        "200":
+          description: Liste des fiches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+    post:
+      tags: [Cards]
+      summary: Crée une fiche de revue (placée au niveau 1)
+      operationId: createCard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardUserData"
+      responses:
+        "201":
+          description: Fiche créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        "400":
+          description: Données invalides (module vide, métrique inconnue, seuil ≤ 0…)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /review-sessions:
+    post:
+      tags: [Review]
+      summary: Démarre la session de revue du jour
+      description: |
+        Renvoie les fiches à revoir à la date donnée (fiches dont le délai associé au niveau
+        est écoulé, ainsi que les fiches non évaluées lors de la session précédente).
+        Une seule session peut être démarrée par jour.
+      operationId: startReviewSession
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewSessionRequest"
+      responses:
+        "201":
+          description: Session créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewSession"
+        "409":
+          description: Une session de revue a déjà été réalisée pour cette date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /cards/{cardId}/evaluation:
+    post:
+      tags: [Review]
+      summary: Évalue une mesure sans modifier la fiche
+      description: |
+        Calcule la conformité d'une mesure par rapport au seuil de la fiche. Aucun changement
+        d'état : permet au front d'afficher la comparaison mesure / seuil avant que
+        l'utilisateur ne décide éventuellement de forcer la conformité.
+      operationId: evaluateMeasure
+      parameters:
+        - $ref: "#/components/parameters/CardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeasureRequest"
+      responses:
+        "200":
+          description: Résultat de l'évaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Evaluation"
+        "400":
+          description: Mesure invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Fiche introuvable
+  /cards/{cardId}/review:
+    patch:
+      tags: [Review]
+      summary: Enregistre la revue d'une fiche et met à jour son niveau
+      operationId: reviewCard
+      parameters:
+        - $ref: "#/components/parameters/CardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+      responses:
+        "200":
+          description: Revue enregistrée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewOutcome"
+        "400":
+          description: Mesure invalide ou fiche non proposée dans la session du jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Fiche introuvable
+components:
+  parameters:
+    CardId:
+      name: cardId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    MetricCode:
+      type: string
+      enum:
+        - TEST_COVERAGE
+        - CYCLOMATIC_COMPLEXITY
+        - FUNCTION_LENGTH
+        - PARAMETER_COUNT
+        - DUPLICATION_RATE
+    Comparison:
+      type: string
+      description: AT_LEAST → conforme si mesure ≥ seuil ; AT_MOST → conforme si mesure ≤ seuil
+      enum: [AT_LEAST, AT_MOST]
+    Metric:
+      type: object
+      required: [code, label, unit, comparison]
+      properties:
+        code:
+          $ref: "#/components/schemas/MetricCode"
+        label:
+          type: string
+          example: Complexité cyclomatique maximale
+        unit:
+          type: string
+          example: "%"
+        comparison:
+          $ref: "#/components/schemas/Comparison"
+    Level:
+      type: string
+      description: Niveau de la fiche. STABILIZED = fiche sortie du système.
+      enum: [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6, STABILIZED]
+    Conformity:
+      type: string
+      enum: [CONFORM, MINOR_DEVIATION, MAJOR_DEVIATION]
+    CardUserData:
+      type: object
+      required: [module, metric, threshold]
+      properties:
+        module:
+          type: string
+          example: src/order/OrderService.ts
+        metric:
+          $ref: "#/components/schemas/MetricCode"
+        threshold:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+          example: 10
+        tags:
+          type: array
+          items:
+            type: string
+          example: [back, domain]
+    Card:
+      allOf:
+        - $ref: "#/components/schemas/CardUserData"
+        - type: object
+          required: [id, level]
+          properties:
+            id:
+              type: string
+              format: uuid
+            level:
+              $ref: "#/components/schemas/Level"
+            lastReviewDate:
+              type: string
+              format: date
+              nullable: true
+    ReviewSessionRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          description: Date de la session. Par défaut, la date du jour.
+    ReviewSession:
+      type: object
+      required: [date, cards]
+      properties:
+        date:
+          type: string
+          format: date
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+    MeasureRequest:
+      type: object
+      required: [measuredValue]
+      properties:
+        measuredValue:
+          type: number
+          minimum: 0
+          example: 12
+    Evaluation:
+      type: object
+      required: [measuredValue, threshold, comparison, deviationRate, conformity]
+      properties:
+        measuredValue:
+          type: number
+          example: 12
+        threshold:
+          type: number
+          example: 10
+        comparison:
+          $ref: "#/components/schemas/Comparison"
+        deviationRate:
+          type: number
+          description: Écart relatif au seuil (0 si conforme)
+          example: 0.2
+        conformity:
+          $ref: "#/components/schemas/Conformity"
+    ReviewRequest:
+      type: object
+      required: [measuredValue]
+      properties:
+        measuredValue:
+          type: number
+          minimum: 0
+          example: 12
+        forceConformity:
+          type: boolean
+          default: false
+          description: Dérogation — la fiche est considérée conforme quelle que soit la mesure.
+    ReviewOutcome:
+      type: object
+      required: [card, evaluation, previousLevel, waived]
+      properties:
+        card:
+          $ref: "#/components/schemas/Card"
+        evaluation:
+          $ref: "#/components/schemas/Evaluation"
+        previousLevel:
+          $ref: "#/components/schemas/Level"
+        waived:
+          type: boolean
+          description: Vrai si la conformité a été forcée par dérogation
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
