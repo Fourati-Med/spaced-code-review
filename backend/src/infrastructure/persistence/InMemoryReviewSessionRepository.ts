@@ -1,3 +1,6 @@
+import type { ReviewCommit } from "../../application/Reviews";
+import type { InMemoryCardRepository } from "./InMemoryCardRepository";
+import { DuplicateSessionError } from "../../domain/session/Errors";
 import type { ReviewSession } from "../../domain/session/ReviewSession";
 import type { ReviewSessionRepository } from "../../domain/session/ReviewSessionRepository";
 
@@ -21,9 +24,23 @@ export class InMemoryReviewSessionRepository implements ReviewSessionRepository 
   async create(session: ReviewSession): Promise<void> {
     // Keep the existence check and insertion in the same synchronous turn.
     if (this.sessions.has(session.date)) {
-      throw new Error("A review session already exists for this date.");
+      throw new DuplicateSessionError("A review session already exists for this date.");
     }
     this.sessions.set(session.date, session);
+  }
+
+  reviewCommit(cards: InMemoryCardRepository): ReviewCommit {
+    return async ({ card, session, updatedCard, updatedSession }) => {
+      // No await between checking both snapshots and updating both maps.
+      if (this.sessions.get(session.date) !== session) {
+        return false;
+      }
+      if (!cards.replaceIfCurrent(card, updatedCard)) {
+        return false;
+      }
+      this.sessions.set(session.date, updatedSession);
+      return true;
+    };
   }
 
   async update(session: ReviewSession): Promise<void> {
