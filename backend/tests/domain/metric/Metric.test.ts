@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Metric,MetricCode} from "../../../src/domain/metric/Metric";
+import { Metric, MetricCode } from "../../../src/domain/metric/Metric";
 
 describe("Metric", () => {
   it("should accept a test coverage above the threshold", () => {

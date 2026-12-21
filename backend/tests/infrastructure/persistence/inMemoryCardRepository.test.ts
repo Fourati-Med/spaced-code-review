@@ -8,7 +8,7 @@ describe("InMemoryCardRepository", () => {
   const MODULE = "src/order/OrderService.ts";
   const metric = MetricCatalog.findByCode(MetricCode.CyclomaticComplexity)!;
   const cardWithTags = (id: string, tags: string[]) =>
-    Card.create(id, MODULE, metric, 10, tags);
+    Card.create({ id, module: MODULE, metric, threshold: 10, tags });
 
   it("should find a saved card by its id", async () => {
     const repository = new InMemoryCardRepository();
